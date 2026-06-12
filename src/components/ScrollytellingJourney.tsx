@@ -67,12 +67,95 @@ function interpolateColor(color1: string, color2: string, factor: number): strin
 export default function ScrollytellingJourney() {
   const sectionRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
   const timelineColRef = useRef<HTMLDivElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
   const cursorRef = useRef<SVGGElement>(null);
   const mobileLineRef = useRef<HTMLDivElement>(null);
   const lastStageRef = useRef<number>(-1); // guard: avoid redundant React re-renders
   const [activeStage, setActiveStage] = useState<number>(0);
+  const [dotOffsets, setDotOffsets] = useState<number[]>([]);
+
+  const updateDotOffsets = () => {
+    if (typeof window === "undefined" || window.innerWidth < 1024) {
+      setDotOffsets([]);
+      return;
+    }
+    const timelineCol = timelineColRef.current;
+    const path = pathRef.current;
+    if (!timelineCol || !path) return;
+
+    const nodes = timelineCol.querySelectorAll(".milestoneNode");
+    const timelineColRect = timelineCol.getBoundingClientRect();
+    const timelineHeight = timelineColRect.height;
+    const pathLength = path.getTotalLength();
+
+    const offsets: number[] = [];
+    nodes.forEach((node) => {
+      const htmlNode = node as HTMLElement;
+      const dotWrapper = htmlNode.querySelector(`.${styles.dotWrapper}`) as HTMLElement;
+      if (!dotWrapper) {
+        offsets.push(0);
+        return;
+      }
+      
+      const nodeRect = htmlNode.getBoundingClientRect();
+      const dotWrapperRect = dotWrapper.getBoundingClientRect();
+      
+      // Calculate dot Y relative to timelineCol using viewport coordinates
+      const dotY = (dotWrapperRect.top + dotWrapperRect.height / 2) - timelineColRect.top;
+      
+      // Map dot Y to SVG path space (viewBox height is 1200)
+      const targetY_svg = dotY * (1200 / timelineHeight);
+
+      // Binary search the path to find the X at this target Y
+      let start = 0;
+      let end = pathLength;
+      let bestX = 50;
+      let minDiff = Infinity;
+
+      for (let i = 0; i < 15; i++) {
+        const mid = (start + end) / 2;
+        const pt = path.getPointAtLength(mid);
+        const diff = Math.abs(pt.y - targetY_svg);
+        if (diff < minDiff) {
+          minDiff = diff;
+          bestX = pt.x;
+        }
+        if (pt.y < targetY_svg) {
+          start = mid;
+        } else {
+          end = mid;
+        }
+      }
+
+      // Calculate path X in pixels relative to right edge of timelineCol
+      const targetRight_timelineCol = 50 - bestX;
+      
+      // Calculate right edge of milestoneNode relative to right edge of timelineCol
+      const nodeShift = timelineColRect.right - nodeRect.right;
+      
+      // The wrapper's right style relative to milestoneNode
+      const rightCss = targetRight_timelineCol - nodeShift;
+      offsets.push(rightCss);
+    });
+
+    setDotOffsets(offsets);
+  };
+
+  React.useEffect(() => {
+    // Run after a small timeout to let the font/layout settle
+    const timer = setTimeout(() => {
+      updateDotOffsets();
+    }, 150);
+
+    window.addEventListener("resize", updateDotOffsets);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener("resize", updateDotOffsets);
+    };
+  }, []);
+
 
   const milestones: Milestone[] = [
     {
@@ -191,10 +274,13 @@ export default function ScrollytellingJourney() {
           });
         }
 
-        // Master ScrollTrigger to pin the container
+        const splitContainer = splitContainerRef.current;
+        if (!splitContainer) return;
+
+        // Master ScrollTrigger to pin the split container
         ScrollTrigger.create({
-          trigger: container,
-          start: "top 12%",
+          trigger: splitContainer,
+          start: "center center",
           end: "+=2200",
           pin: true,
           scrub: 1.2, // Smoother lag-free scrub (was 0.5 — too laggy)
@@ -287,6 +373,14 @@ export default function ScrollytellingJourney() {
             },
           });
         });
+
+        // Calculate and register offsets refresh
+        updateDotOffsets();
+        ScrollTrigger.addEventListener("refresh", updateDotOffsets);
+
+        return () => {
+          ScrollTrigger.removeEventListener("refresh", updateDotOffsets);
+        };
       });
 
       // 2. Mobile Layout (max-width: 1023px): Simple scrolling reveals
@@ -400,7 +494,7 @@ export default function ScrollytellingJourney() {
         </div>
  
         {/* Split Screen Container */}
-        <div className={styles.splitJourneyContainer}>
+        <div className={styles.splitJourneyContainer} ref={splitContainerRef}>
           
           {/* Left Column: Scrolling Milestones with svg path */}
           <div className={styles.timelineCol} ref={timelineColRef}>
@@ -452,7 +546,18 @@ export default function ScrollytellingJourney() {
               return (
                 <div key={index} className={`${styles.milestoneNode} milestoneNode`}>
                   {/* Scroll Dot & Sprout Leaf */}
-                  <div className={styles.dotWrapper}>
+                  <div
+                    className={styles.dotWrapper}
+                    style={
+                      dotOffsets[index] !== undefined
+                        ? {
+                            right: `${dotOffsets[index]}px`,
+                            left: "auto",
+                            transform: "translate(50%, -50%)",
+                          }
+                        : {}
+                    }
+                  >
                     <div className={`${styles.dot} milestoneDot ${isActive ? styles.dotActive : ""}`} />
                     
                     {/* Sprout Leaf Icon */}
