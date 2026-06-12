@@ -20,6 +20,8 @@ export const metadata: Metadata = {
   keywords: ["child health", "immunization tracker", "vaccine reminders", "sustainability", "carbon-neutral child cohort", "parenting portal", "India Startup"],
 };
 
+import SmoothScroll from "@/components/SmoothScroll";
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -30,7 +32,11 @@ export default function RootLayout({
       lang="en"
       className={`${outfit.variable} ${inter.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        <SmoothScroll>
+          {children}
+        </SmoothScroll>
+      </body>
     </html>
   );
 }

@@ -10,6 +10,7 @@ import HowItWorks from "@/components/HowItWorks";
 import RegisterSection from "@/components/RegisterSection";
 import Footer from "@/components/Footer";
 import WaveDivider from "@/components/WaveDivider";
+import ParallaxSidebars from "@/components/ParallaxSidebars";
 
 /* Section bg colours to match wave fill ↔ next section */
 const WHITE   = "#ffffff";
@@ -20,7 +21,8 @@ export default function Home() {
   return (
     <>
       <Header />
-      <main style={{ flex: "1 0 auto", marginTop: "80px", position: "relative" }}>
+      <ParallaxSidebars />
+      <main style={{ flex: "1 0 auto", marginTop: "0px", position: "relative" }}>
 
         {/* ── Hero ────────────────────────────────────────────── */}
         <Hero />

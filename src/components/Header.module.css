@@ -47,6 +47,8 @@
   height: 42px;
   width: auto;
   display: block;
+  filter: brightness(0) invert(1);
+  transition: filter 0.3s ease;
 }
 
 .nav {
@@ -65,7 +67,7 @@
   font-family: var(--font-outfit), sans-serif;
   font-size: 0.95rem;
   font-weight: 500;
-  color: var(--color-text-body);
+  color: rgba(255, 255, 255, 0.9);
   text-decoration: none;
   transition: color var(--transition-fast);
   position: relative;
@@ -79,12 +81,12 @@
   left: 0;
   width: 0;
   height: 2px;
-  background-color: var(--color-primary);
+  background-color: var(--color-accent-gold);
   transition: width var(--transition-fast);
 }
 
 .navLink:hover {
-  color: var(--color-primary);
+  color: var(--color-accent-gold);
 }
 
 .navLink:hover::after {
@@ -114,7 +116,7 @@
   background: none;
   border: none;
   cursor: pointer;
-  color: var(--color-primary-dark);
+  color: #ffffff;
   padding: 8px;
 }
 
@@ -178,4 +180,25 @@
   display: block;
   width: 100%;
   text-align: center;
+}
+
+/* Scrolled overrides for inner components */
+.scrolled .logoImage {
+  filter: none;
+}
+
+.scrolled .navLink {
+  color: var(--color-text-body);
+}
+
+.scrolled .navLink::after {
+  background-color: var(--color-primary);
+}
+
+.scrolled .navLink:hover {
+  color: var(--color-primary);
+}
+
+.scrolled .menuButton {
+  color: var(--color-primary-dark);
 }
